@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  # 1. Database Service
+  mongodb:
+    image: mongo:latest
+    container_name: docspot_db
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - docspot-net
+
+  # 2. Backend API Service
+  server:
+    build: ./server
+    container_name: docspot_api
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - MONGODB_URI=mongodb://mongodb:27017/docspot
+      - JWT_SECRET=docker_secret_key
+      # Pass the API key from host env or set a placeholder
+      - API_KEY=${API_KEY}
+    depends_on:
+      - mongodb
+    networks:
+      - docspot-net
+
+  # 3. Frontend Client Service
+  client:
+    build: ./client
+    container_name: docspot_ui
+    ports:
+      - "3000:80"
+    depends_on:
+      - server
+    networks:
+      - docspot-net
+
+volumes:
+  mongo_data:
+
+networks:
+  docspot-net:
+    driver: bridge
